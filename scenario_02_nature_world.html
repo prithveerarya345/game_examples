@@ -1,0 +1,1235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Wildlife Rescue RUSH</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/howler/2.2.4/howler.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tsparticles-confetti@2.12.0/tsparticles.confetti.bundle.min.js"></script>
+  <style>
+    :root {
+      --bg-primary: #0f172a;
+      --bg-secondary: #1e293b;
+      --bg-tertiary: #334155;
+      --accent-primary: #6366f1;
+      --accent-secondary: #8b5cf6;
+      --success: #10b981;
+      --error: #ef4444;
+      --warning: #f59e0b;
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --fire-orange: #f97316;
+      --fire-red: #dc2626;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      overflow: hidden;
+    }
+
+    .game-container {
+      width: 100%;
+      height: 100vh;
+      position: relative;
+      background: linear-gradient(180deg, #1a2744 0%, #0f172a 50%, #1e3a5f 100%);
+    }
+
+    /* Fire overlay effect */
+    .fire-overlay {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 0%;
+      background: linear-gradient(0deg, rgba(220, 38, 38, 0.8) 0%, rgba(249, 115, 22, 0.5) 50%, transparent 100%);
+      pointer-events: none;
+      z-index: 10;
+      transition: height 0.5s ease;
+    }
+
+    .smoke-particle {
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      background: radial-gradient(circle, rgba(100, 100, 100, 0.6) 0%, transparent 70%);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 11;
+    }
+
+    /* HUD */
+    .game-hud {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 15px 25px;
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.95) 0%, rgba(15, 23, 42, 0.8) 100%);
+      z-index: 100;
+      border-bottom: 2px solid var(--accent-primary);
+    }
+
+    .hud-section {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hud-label {
+      font-size: 12px;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .hud-value {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    #score {
+      color: var(--warning);
+    }
+
+    #timer {
+      color: var(--text-primary);
+      font-size: 32px;
+      font-weight: 900;
+    }
+
+    #timer.warning {
+      color: var(--error);
+    }
+
+    #lives {
+      font-size: 28px;
+      letter-spacing: 4px;
+    }
+
+    .combo-display {
+      position: fixed;
+      top: 80px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 28px;
+      font-weight: 900;
+      color: var(--accent-secondary);
+      text-shadow: 0 0 20px var(--accent-secondary);
+      opacity: 0;
+      z-index: 101;
+    }
+
+    .level-indicator {
+      position: fixed;
+      top: 70px;
+      right: 25px;
+      background: var(--bg-tertiary);
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-weight: 600;
+      font-size: 14px;
+      z-index: 100;
+    }
+
+    /* Game Area */
+    .game-area {
+      padding: 90px 20px 20px;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow-y: auto;
+    }
+
+    .instruction-banner {
+      background: linear-gradient(135deg, var(--fire-orange), var(--fire-red));
+      padding: 12px 24px;
+      border-radius: 12px;
+      margin-bottom: 15px;
+      text-align: center;
+      font-weight: 700;
+      font-size: 16px;
+      animation: pulse 1s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.02); }
+    }
+
+    .hint-text {
+      color: var(--text-secondary);
+      font-size: 14px;
+      margin-bottom: 15px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hint-text .arrow {
+      color: var(--success);
+      font-size: 20px;
+    }
+
+    /* Habitat Grid */
+    .habitats-container {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 12px;
+      width: 100%;
+      max-width: 900px;
+      padding: 10px;
+    }
+
+    .habitat-card {
+      background: var(--bg-secondary);
+      border: 3px solid var(--bg-tertiary);
+      border-radius: 16px;
+      padding: 15px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .habitat-card.hotspot {
+      cursor: pointer;
+    }
+
+    .habitat-card:hover {
+      transform: translateY(-5px);
+      border-color: var(--accent-primary);
+      box-shadow: 0 10px 30px rgba(99, 102, 241, 0.3);
+    }
+
+    .habitat-card.selected {
+      border-color: var(--success);
+      background: rgba(16, 185, 129, 0.2);
+      transform: scale(0.95);
+      cursor: default;
+    }
+
+    .habitat-card.selected::after {
+      content: attr(data-order);
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      background: var(--success);
+      color: white;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 12px;
+    }
+
+    .habitat-card.wrong {
+      border-color: var(--error);
+      background: rgba(239, 68, 68, 0.2);
+      animation: shake 0.3s ease;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-10px); }
+      75% { transform: translateX(10px); }
+    }
+
+    .animal-emoji {
+      font-size: 48px;
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .animal-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 5px;
+    }
+
+    .population-number {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--warning);
+    }
+
+    .animal-worried {
+      animation: worry 0.5s infinite;
+    }
+
+    @keyframes worry {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      25% { transform: translateY(-3px) rotate(-5deg); }
+      75% { transform: translateY(-3px) rotate(5deg); }
+    }
+
+    .animal-panic {
+      animation: panic 0.3s infinite;
+    }
+
+    @keyframes panic {
+      0%, 100% { transform: translateY(0) rotate(0deg) scale(1); }
+      25% { transform: translateY(-5px) rotate(-10deg) scale(1.1); }
+      50% { transform: translateY(0) rotate(10deg) scale(0.9); }
+      75% { transform: translateY(-5px) rotate(-5deg) scale(1.05); }
+    }
+
+    /* Screens */
+    .screen {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(15, 23, 42, 0.95);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+      padding: 20px;
+    }
+
+    .screen.hidden {
+      display: none;
+    }
+
+    .screen-title {
+      font-size: 48px;
+      font-weight: 900;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+
+    .screen-subtitle {
+      font-size: 20px;
+      color: var(--text-secondary);
+      margin-bottom: 30px;
+      text-align: center;
+    }
+
+    .start-screen .screen-title {
+      background: linear-gradient(135deg, var(--fire-orange), var(--warning));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .game-logo {
+      font-size: 80px;
+      margin-bottom: 20px;
+    }
+
+    .btn {
+      padding: 16px 40px;
+      font-size: 18px;
+      font-weight: 700;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+      color: white;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 10px 30px rgba(99, 102, 241, 0.4);
+    }
+
+    .btn-success {
+      background: linear-gradient(135deg, var(--success), #059669);
+      color: white;
+    }
+
+    .btn-danger {
+      background: linear-gradient(135deg, var(--error), #b91c1c);
+      color: white;
+    }
+
+    /* Game Over Screen */
+    .game-over-screen .screen-title {
+      color: var(--error);
+    }
+
+    .sad-ranger {
+      font-size: 100px;
+      margin-bottom: 20px;
+    }
+
+    .final-score {
+      font-size: 64px;
+      font-weight: 900;
+      color: var(--warning);
+      margin-bottom: 10px;
+    }
+
+    /* Victory Screen */
+    .victory-screen .screen-title {
+      background: linear-gradient(135deg, var(--success), var(--warning));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .victory-animals {
+      font-size: 60px;
+      margin-bottom: 20px;
+      animation: dance 0.5s infinite;
+    }
+
+    @keyframes dance {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      25% { transform: translateY(-10px) rotate(-5deg); }
+      75% { transform: translateY(-10px) rotate(5deg); }
+    }
+
+    .medal {
+      font-size: 100px;
+      margin-bottom: 20px;
+    }
+
+    .stars-container {
+      font-size: 50px;
+      margin-bottom: 20px;
+      letter-spacing: 10px;
+    }
+
+    .star {
+      opacity: 0.3;
+    }
+
+    .star.earned {
+      opacity: 1;
+      animation: starPop 0.3s ease;
+    }
+
+    @keyframes starPop {
+      0% { transform: scale(0); }
+      50% { transform: scale(1.3); }
+      100% { transform: scale(1); }
+    }
+
+    .radio-message {
+      position: fixed;
+      bottom: 100px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--bg-tertiary);
+      padding: 15px 25px;
+      border-radius: 12px;
+      font-weight: 700;
+      color: var(--error);
+      z-index: 102;
+      opacity: 0;
+      border: 2px solid var(--error);
+    }
+
+    .helicopter {
+      position: fixed;
+      font-size: 50px;
+      z-index: 103;
+      opacity: 0;
+    }
+
+    .level-complete-banner {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: linear-gradient(135deg, var(--success), #059669);
+      padding: 30px 60px;
+      border-radius: 20px;
+      font-size: 32px;
+      font-weight: 900;
+      z-index: 150;
+      opacity: 0;
+      text-align: center;
+    }
+
+    .progress-bar {
+      width: 100%;
+      max-width: 400px;
+      height: 10px;
+      background: var(--bg-tertiary);
+      border-radius: 5px;
+      margin-bottom: 20px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--success), var(--warning));
+      border-radius: 5px;
+      transition: width 0.3s ease;
+    }
+
+    .rescue-order {
+      display: flex;
+      gap: 10px;
+      margin-top: 15px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .rescue-slot {
+      width: 40px;
+      height: 40px;
+      background: var(--bg-tertiary);
+      border: 2px dashed var(--text-secondary);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .rescue-slot.filled {
+      background: var(--success);
+      border-style: solid;
+      color: white;
+    }
+
+    .buttons-row {
+      display: flex;
+      gap: 15px;
+      margin-top: 20px;
+    }
+
+    .discovered-counter {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--bg-tertiary);
+      padding: 10px 20px;
+      border-radius: 20px;
+      font-weight: 600;
+      font-size: 14px;
+      z-index: 100;
+      border: 2px solid var(--accent-primary);
+    }
+  </style>
+</head>
+<body>
+  <div class="game-container">
+    <div class="fire-overlay" id="fireOverlay"></div>
+    
+    <!-- HUD -->
+    <div class="game-hud">
+      <div class="hud-section">
+        <div>
+          <div class="hud-label">Score</div>
+          <div class="hud-value" id="score">0</div>
+        </div>
+      </div>
+      <div class="hud-section">
+        <div style="text-align: center;">
+          <div class="hud-label">Time</div>
+          <div class="hud-value" id="timer">30</div>
+        </div>
+      </div>
+      <div class="hud-section">
+        <div style="text-align: right;">
+          <div class="hud-label">Lives</div>
+          <div id="lives">❤️❤️❤️</div>
+        </div>
+      </div>
+    </div>
+    
+    <div class="combo-display" id="combo">COMBO x2!</div>
+    <div class="level-indicator" id="levelIndicator">Level 1</div>
+    
+    <!-- Game Area -->
+    <div class="game-area" id="gameArea">
+      <div class="instruction-banner" id="instructionBanner">
+        🔥 FIRE APPROACHING! Rescue animals by LARGEST population FIRST! 🔥
+      </div>
+      <div class="hint-text" id="hintText">
+        <span class="arrow">⬇️</span> Click habitats from HIGHEST to LOWEST population <span class="arrow">⬇️</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+      </div>
+      <div class="habitats-container" id="habitatsContainer"></div>
+      <div class="rescue-order" id="rescueOrder"></div>
+    </div>
+    
+    <!-- Discovered Counter -->
+    <div class="discovered-counter" id="discoveredCounter">Rescued: 0 / 5</div>
+    
+    <!-- Radio Message -->
+    <div class="radio-message" id="radioMessage">📻 HURRY UP RANGER!</div>
+    
+    <!-- Helicopter -->
+    <div class="helicopter" id="helicopter">🚁</div>
+    
+    <!-- Level Complete Banner -->
+    <div class="level-complete-banner" id="levelCompleteBanner">
+      ✅ LEVEL COMPLETE!<br><span id="levelBonus"></span>
+    </div>
+    
+    <!-- Start Screen -->
+    <div class="screen start-screen" id="startScreen">
+      <div class="game-logo">🦁🔥🚒</div>
+      <div class="screen-title">WILDLIFE RESCUE RUSH</div>
+      <div class="screen-subtitle">Forest fire approaching! Save animals by population size!<br>LARGEST groups first - they need the most help!</div>
+      <button class="btn btn-primary" id="startBtn">START RESCUE 🚨</button>
+    </div>
+    
+    <!-- Game Over Screen -->
+    <div class="screen game-over-screen hidden" id="gameOverScreen">
+      <div class="sad-ranger">😵🧑‍🚒</div>
+      <div class="screen-title">RESCUE FAILED</div>
+      <div class="screen-subtitle">The animals are running in circles!</div>
+      <div style="font-size: 60px; margin-bottom: 20px;">🦌💨 🐻😰 🦊😱</div>
+      <div class="final-score" id="finalScore">0</div>
+      <div class="screen-subtitle">Points Rescued</div>
+      <button class="btn btn-danger" id="retryBtn">TRY AGAIN 🔄</button>
+    </div>
+    
+    <!-- Victory Screen -->
+    <div class="screen victory-screen hidden" id="victoryScreen">
+      <div class="helicopter" style="opacity: 1; position: relative; animation: none;">🚁</div>
+      <div class="medal">🏅</div>
+      <div class="screen-title">WILDLIFE HERO!</div>
+      <div class="victory-animals">🦁🎉 🐘🥳 🦒💃</div>
+      <div class="stars-container" id="starsContainer">
+        <span class="star" id="star1">⭐</span>
+        <span class="star" id="star2">⭐</span>
+        <span class="star" id="star3">⭐</span>
+      </div>
+      <div class="final-score" id="victoryScore">0</div>
+      <div class="screen-subtitle">Total Points!</div>
+      <div class="buttons-row">
+        <button class="btn btn-primary" id="nextLevelBtn">NEXT LEVEL ➡️</button>
+        <button class="btn btn-success" id="playAgainBtn">PLAY AGAIN 🔄</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Sound Effects
+    const sounds = {
+      click: new Howl({ src: ['https://cdn.freesound.org/previews/242/242501_4284968-lq.mp3'], volume: 0.3 }),
+      success: new Howl({ src: ['https://cdn.freesound.org/previews/341/341695_5858296-lq.mp3'], volume: 0.4 }),
+      error: new Howl({ src: ['https://cdn.freesound.org/previews/142/142608_1840739-lq.mp3'], volume: 0.3 }),
+      complete: new Howl({ src: ['https://cdn.freesound.org/previews/270/270402_5123851-lq.mp3'], volume: 0.5 }),
+      tick: new Howl({ src: ['https://cdn.freesound.org/previews/254/254316_4062622-lq.mp3'], volume: 0.2 }),
+      gameOver: new Howl({ src: ['https://cdn.freesound.org/previews/173/173859_2394245-lq.mp3'], volume: 0.4 }),
+      combo: new Howl({ src: ['https://cdn.freesound.org/previews/270/270319_5123851-lq.mp3'], volume: 0.4 }),
+      alarm: new Howl({ src: ['https://cdn.freesound.org/previews/352/352661_4019029-lq.mp3'], volume: 0.2, loop: true })
+    };
+
+    // Game State
+    let score = 0;
+    let lives = 3;
+    let timeLeft = 30;
+    let currentLevel = 1;
+    let combo = 0;
+    let comboMultiplier = 1;
+    let timerInterval = null;
+    let habitats = [];
+    let selectedOrder = [];
+    let correctOrder = [];
+    let gameActive = false;
+    let discoveredCount = 0;
+    let totalHotspots = 5;
+
+    // Animal Data
+    const animalPool = [
+      { emoji: '🦌', name: 'Deer' },
+      { emoji: '🐻', name: 'Bears' },
+      { emoji: '🦊', name: 'Foxes' },
+      { emoji: '🐺', name: 'Wolves' },
+      { emoji: '🦅', name: 'Eagles' },
+      { emoji: '🦉', name: 'Owls' },
+      { emoji: '🐿️', name: 'Squirrels' },
+      { emoji: '🦝', name: 'Raccoons' },
+      { emoji: '🐰', name: 'Rabbits' },
+      { emoji: '🦫', name: 'Beavers' },
+      { emoji: '🐗', name: 'Boars' },
+      { emoji: '🦃', name: 'Turkeys' },
+      { emoji: '🦢', name: 'Swans' },
+      { emoji: '🦆', name: 'Ducks' },
+      { emoji: '🐍', name: 'Snakes' }
+    ];
+
+    // Level Configurations
+    const levelConfigs = {
+      1: { time: 30, habitatCount: 5, minPop: 5000, maxPop: 20000, roundTo: 500 },
+      2: { time: 45, habitatCount: 8, minPop: 10000, maxPop: 50000, roundTo: 10 },
+      3: { time: 60, habitatCount: 12, minPop: 10000, maxPop: 99999, roundTo: 1 }
+    };
+
+    // DOM Elements
+    const scoreEl = document.getElementById('score');
+    const timerEl = document.getElementById('timer');
+    const livesEl = document.getElementById('lives');
+    const comboEl = document.getElementById('combo');
+    const levelIndicatorEl = document.getElementById('levelIndicator');
+    const habitatsContainer = document.getElementById('habitatsContainer');
+    const rescueOrderEl = document.getElementById('rescueOrder');
+    const progressFill = document.getElementById('progressFill');
+    const fireOverlay = document.getElementById('fireOverlay');
+    const hintText = document.getElementById('hintText');
+    const instructionBanner = document.getElementById('instructionBanner');
+    const radioMessage = document.getElementById('radioMessage');
+    const helicopter = document.getElementById('helicopter');
+    const discoveredCounter = document.getElementById('discoveredCounter');
+
+    // Screens
+    const startScreen = document.getElementById('startScreen');
+    const gameOverScreen = document.getElementById('gameOverScreen');
+    const victoryScreen = document.getElementById('victoryScreen');
+    const levelCompleteBanner = document.getElementById('levelCompleteBanner');
+
+    // Send message to parent
+    function sendMessage(type, data = {}) {
+      window.parent.postMessage({ type, ...data }, '*');
+    }
+
+    // Update discovered counter
+    function updateDiscoveredCounter() {
+      discoveredCounter.textContent = `Rescued: ${discoveredCount} / ${totalHotspots}`;
+    }
+
+    // Generate unique populations
+    function generatePopulation(min, max, roundTo) {
+      const pop = Math.floor(Math.random() * (max - min) + min);
+      return Math.round(pop / roundTo) * roundTo;
+    }
+
+    // Format number with commas
+    function formatNumber(num) {
+      return num.toLocaleString();
+    }
+
+    // Generate habitats for current level
+    function generateHabitats() {
+      const config = levelConfigs[currentLevel];
+      const shuffledAnimals = [...animalPool].sort(() => Math.random() - 0.5);
+      habitats = [];
+      
+      const usedPopulations = new Set();
+      
+      for (let i = 0; i < config.habitatCount; i++) {
+        let pop;
+        do {
+          pop = generatePopulation(config.minPop, config.maxPop, config.roundTo);
+        } while (usedPopulations.has(pop));
+        usedPopulations.add(pop);
+        
+        habitats.push({
+          id: i,
+          animal: shuffledAnimals[i],
+          population: pop
+        });
+      }
+      
+      correctOrder = [...habitats].sort((a, b) => b.population - a.population).map(h => h.id);
+      selectedOrder = [];
+      discoveredCount = 0;
+      totalHotspots = config.habitatCount;
+      updateDiscoveredCounter();
+    }
+
+    // Render habitats with hotspot class
+    function renderHabitats() {
+      habitatsContainer.innerHTML = '';
+      rescueOrderEl.innerHTML = '';
+      
+      const animalClass = currentLevel === 3 ? 'animal-panic' : currentLevel === 2 ? 'animal-worried' : '';
+      
+      habitats.forEach(habitat => {
+        const card = document.createElement('div');
+        card.className = 'habitat-card hotspot';
+        card.dataset.id = habitat.id;
+        card.dataset.discovered = 'false';
+        card.innerHTML = `
+          <span class="animal-emoji ${animalClass}">${habitat.animal.emoji}</span>
+          <div class="animal-name">${habitat.animal.name}</div>
+          <div class="population-number">${formatNumber(habitat.population)}</div>
+        `;
+        card.addEventListener('click', () => handleHotspotClick(habitat.id, card));
+        habitatsContainer.appendChild(card);
+      });
+      
+      // Create rescue order slots
+      for (let i = 0; i < habitats.length; i++) {
+        const slot = document.createElement('div');
+        slot.className = 'rescue-slot';
+        slot.textContent = i + 1;
+        rescueOrderEl.appendChild(slot);
+      }
+      
+      // Update hint visibility
+      hintText.style.display = currentLevel === 1 ? 'flex' : 'none';
+    }
+
+    // Handle hotspot click (discovery)
+    function handleHotspotClick(id, card) {
+      if (!gameActive) return;
+      if (card.classList.contains('selected')) return;
+      
+      sounds.click.play();
+      
+      const expectedId = correctOrder[selectedOrder.length];
+      
+      if (id === expectedId) {
+        // Correct - mark as discovered
+        selectedOrder.push(id);
+        card.classList.add('selected');
+        card.dataset.order = selectedOrder.length;
+        card.dataset.discovered = 'true';
+        
+        // Update discovered count
+        discoveredCount++;
+        updateDiscoveredCounter();
+        
+        // Send discovery message to parent
+        sendMessage('hotspot_discovered', { 
+          hotspotId: id, 
+          discovered: discoveredCount, 
+          total: totalHotspots 
+        });
+        
+        // Update rescue order slots
+        const slots = rescueOrderEl.querySelectorAll('.rescue-slot');
+        slots[selectedOrder.length - 1].classList.add('filled');
+        
+        // Update progress
+        const progress = (selectedOrder.length / habitats.length) * 100;
+        progressFill.style.width = progress + '%';
+        
+        // Combo system
+        combo++;
+        if (combo >= 8) comboMultiplier = 4;
+        else if (combo >= 5) comboMultiplier = 3;
+        else if (combo >= 3) comboMultiplier = 2;
+        else comboMultiplier = 1;
+        
+        // Calculate score
+        const basePoints = 75;
+        const earnedPoints = basePoints * comboMultiplier;
+        score += earnedPoints;
+        
+        // Update UI
+        gsap.to(scoreEl, { 
+          textContent: score, 
+          duration: 0.3, 
+          snap: { textContent: 1 },
+          ease: 'power2.out'
+        });
+        
+        gsap.to(card, { 
+          scale: 1.1, 
+          duration: 0.1, 
+          yoyo: true, 
+          repeat: 1 
+        });
+        
+        // Show combo
+        if (comboMultiplier > 1) {
+          sounds.combo.play();
+          comboEl.textContent = `COMBO x${comboMultiplier}! +${earnedPoints}`;
+          gsap.fromTo(comboEl, 
+            { scale: 0, opacity: 0 }, 
+            { scale: 1.2, opacity: 1, duration: 0.3, yoyo: true, repeat: 1, repeatDelay: 0.5 }
+          );
+        }
+        
+        sounds.success.play();
+        
+        // Check if level complete
+        if (selectedOrder.length === habitats.length) {
+          levelComplete();
+        }
+      } else {
+        // Wrong!
+        card.classList.add('wrong');
+        setTimeout(() => card.classList.remove('wrong'), 300);
+        
+        sounds.error.play();
+        gsap.to('body', { x: [-5, 5, -5, 5, 0], duration: 0.3 });
+        
+        // Reset combo
+        combo = 0;
+        comboMultiplier = 1;
+        
+        // Lose life
+        lives--;
+        updateLives();
+        
+        if (lives <= 0) {
+          gameOver();
+        }
+      }
+    }
+
+    // Update lives display
+    function updateLives() {
+      const hearts = '❤️'.repeat(lives) + '🖤'.repeat(3 - lives);
+      livesEl.innerHTML = hearts;
+      
+      if (lives < 3) {
+        gsap.fromTo(livesEl, 
+          { scale: 1.3 }, 
+          { scale: 1, duration: 0.3 }
+        );
+      }
+    }
+
+    // Start timer
+    function startTimer() {
+      const config = levelConfigs[currentLevel];
+      timeLeft = config.time;
+      timerEl.textContent = timeLeft;
+      timerEl.classList.remove('warning');
+      
+      timerInterval = setInterval(() => {
+        timeLeft--;
+        timerEl.textContent = timeLeft;
+        
+        // Update fire overlay
+        const fireProgress = ((config.time - timeLeft) / config.time) * 30;
+        fireOverlay.style.height = fireProgress + '%';
+        
+        // Warning state
+        if (timeLeft <= 10) {
+          timerEl.classList.add('warning');
+          gsap.to(timerEl, { scale: 1.2, duration: 0.2, yoyo: true, repeat: 1 });
+          sounds.tick.play();
+          
+          // Radio messages in level 3
+          if (currentLevel === 3 && timeLeft % 3 === 0) {
+            showRadioMessage();
+          }
+        }
+        
+        if (timeLeft <= 0) {
+          if (selectedOrder.length < habitats.length) {
+            gameOver();
+          } else {
+            levelComplete();
+          }
+        }
+      }, 1000);
+    }
+
+    // Show radio message
+    function showRadioMessage() {
+      const messages = [
+        '📻 HURRY UP RANGER!',
+        '📻 FIRE SPREADING FAST!',
+        '📻 ANIMALS NEED YOU NOW!',
+        '📻 NO TIME TO WASTE!'
+      ];
+      radioMessage.textContent = messages[Math.floor(Math.random() * messages.length)];
+      gsap.fromTo(radioMessage, 
+        { opacity: 0, y: 20 }, 
+        { opacity: 1, y: 0, duration: 0.3, yoyo: true, repeat: 1, repeatDelay: 1 }
+      );
+    }
+
+    // Create smoke particles (Level 3)
+    function createSmokeParticle() {
+      if (currentLevel < 3 || !gameActive) return;
+      
+      const particle = document.createElement('div');
+      particle.className = 'smoke-particle';
+      particle.style.left = Math.random() * 100 + '%';
+      particle.style.bottom = '0';
+      document.querySelector('.game-container').appendChild(particle);
+      
+      gsap.to(particle, {
+        y: -window.innerHeight,
+        x: (Math.random() - 0.5) * 200,
+        opacity: 0,
+        scale: 3,
+        duration: 3 + Math.random() * 2,
+        ease: 'power1.out',
+        onComplete: () => particle.remove()
+      });
+    }
+
+    // Level complete
+    function levelComplete() {
+      clearInterval(timerInterval);
+      gameActive = false;
+      sounds.alarm.stop();
+      sounds.complete.play();
+      
+      // Time bonus
+      const timeBonus = timeLeft * 10;
+      score += timeBonus;
+      scoreEl.textContent = score;
+      
+      // Send level complete message
+      sendMessage('level_complete', { level: currentLevel, score: score });
+      
+      // Show level complete banner
+      document.getElementById('levelBonus').textContent = `+${timeBonus} Time Bonus!`;
+      gsap.fromTo(levelCompleteBanner, 
+        { opacity: 0, scale: 0.5 }, 
+        { opacity: 1, scale: 1, duration: 0.5 }
+      );
+      
+      setTimeout(() => {
+        gsap.to(levelCompleteBanner, { opacity: 0, duration: 0.3 });
+        
+        if (currentLevel < 3) {
+          // Next level
+          currentLevel++;
+          lives = Math.min(lives + 1, 3); // Restore one life
+          startLevel();
+        } else {
+          // Game complete - victory!
+          showVictory();
+        }
+      }, 2000);
+    }
+
+    // Game Over
+    function gameOver() {
+      clearInterval(timerInterval);
+      gameActive = false;
+      sounds.alarm.stop();
+      sounds.gameOver.play();
+      
+      gsap.to('.game-area', { filter: 'blur(5px)', duration: 0.3 });
+      
+      document.getElementById('finalScore').textContent = score;
+      gameOverScreen.classList.remove('hidden');
+      
+      gsap.fromTo('.sad-ranger', 
+        { y: -50, rotation: 0 }, 
+        { y: 0, rotation: -15, duration: 0.5, ease: 'bounce.out' }
+      );
+      
+      // Send game over message
+      sendMessage('game_over', { score: score, level: currentLevel });
+    }
+
+    // Show Victory
+    function showVictory() {
+      victoryScreen.classList.remove('hidden');
+      document.getElementById('victoryScore').textContent = score;
+      
+      // Calculate stars
+      const maxPossibleScore = 75 * 4 * (5 + 8 + 12) + 30 * 10 + 45 * 10 + 60 * 10; // Rough estimate
+      const scorePercent = score / 5000; // Adjusted threshold
+      
+      let stars = 1;
+      if (scorePercent >= 0.7) stars = 3;
+      else if (scorePercent >= 0.4) stars = 2;
+      
+      // Animate stars
+      setTimeout(() => {
+        for (let i = 1; i <= stars; i++) {
+          setTimeout(() => {
+            document.getElementById(`star${i}`).classList.add('earned');
+            sounds.success.play();
+          }, i * 300);
+        }
+      }, 500);
+      
+      // Confetti!
+      if (typeof confetti !== 'undefined') {
+        confetti({
+          particleCount: 150,
+          spread: 90,
+          origin: { y: 0.6 },
+          colors: ['#6366f1', '#8b5cf6', '#10b981', '#fbbf24']
+        });
+      }
+      
+      // Helicopter animation
+      gsap.fromTo(helicopter, 
+        { x: -100, y: 100, opacity: 1, rotation: 0 },
+        { x: window.innerWidth + 100, y: -100, rotation: 360, duration: 3, ease: 'power1.inOut' }
+      );
+      
+      // Send completion message
+      sendMessage('game_complete', { 
+        type: 'game_complete', 
+        success: true, 
+        score: score, 
+        stars: stars 
+      });
+      
+      // Also send all_discovered message
+      sendMessage('all_discovered', { 
+        totalDiscovered: discoveredCount,
+        score: score
+      });
+    }
+
+    // Start level
+    function startLevel() {
+      gameActive = true;
+      levelIndicatorEl.textContent = `Level ${currentLevel}`;
+      
+      // Update instruction banner based on level
+      if (currentLevel === 2) {
+        instructionBanner.innerHTML = '🔥 FIRE INTENSIFYING! Numbers are trickier now! 🔥';
+      } else if (currentLevel === 3) {
+        instructionBanner.innerHTML = '🚨 EMERGENCY MODE! Maximum chaos! Save them ALL! 🚨';
+        sounds.alarm.play();
+        setInterval(createSmokeParticle, 500);
+      }
+      
+      generateHabitats();
+      renderHabitats();
+      updateLives();
+      fireOverlay.style.height = '0%';
+      progressFill.style.width = '0%';
+      
+      gsap.to('.game-area', { filter: 'blur(0px)', duration: 0.3 });
+      
+      // Animate habitats in
+      gsap.fromTo('.habitat-card', 
+        { scale: 0, opacity: 0 }, 
+        { scale: 1, opacity: 1, duration: 0.3, stagger: 0.05, ease: 'back.out' }
+      );
+      
+      startTimer();
+      
+      // Send level start message
+      sendMessage('level_start', { level: currentLevel, hotspots: totalHotspots });
+    }
+
+    // Start game
+    function startGame() {
+      score = 0;
+      lives = 3;
+      currentLevel = 1;
+      combo = 0;
+      comboMultiplier = 1;
+      discoveredCount = 0;
+      
+      scoreEl.textContent = '0';
+      
+      startScreen.classList.add('hidden');
+      gameOverScreen.classList.add('hidden');
+      victoryScreen.classList.add('hidden');
+      
+      startLevel();
+      
+      // Send game start message
+      sendMessage('game_start', { totalLevels: 3 });
+    }
+
+    // Reset game
+    function resetGame() {
+      clearInterval(timerInterval);
+      sounds.alarm.stop();
+      
+      // Remove smoke particles
+      document.querySelectorAll('.smoke-particle').forEach(p => p.remove());
+      
+      score = 0;
+      lives = 3;
+      currentLevel = 1;
+      combo = 0;
+      comboMultiplier = 1;
+      discoveredCount = 0;
+      
+      scoreEl.textContent = '0';
+      instructionBanner.innerHTML = '🔥 FIRE APPROACHING! Rescue animals by LARGEST population FIRST! 🔥';
+      
+      // Reset stars
+      for (let i = 1; i <= 3; i++) {
+        document.getElementById(`star${i}`).classList.remove('earned');
+      }
+      
+      gameOverScreen.classList.add('hidden');
+      victoryScreen.classList.add('hidden');
+      
+      startLevel();
+      
+      // Send game restart message
+      sendMessage('game_restart', {});
+    }
+
+    // Event Listeners
+    document.getElementById('startBtn').addEventListener('click', () => {
+      sounds.click.play();
+      startGame();
+    });
+
+    document.getElementById('retryBtn').addEventListener('click', () => {
+      sounds.click.play();
+      resetGame();
+    });
+
+    document.getElementById('nextLevelBtn').addEventListener('click', () => {
+      sounds.click.play();
+      if (currentLevel < 3) {
+        victoryScreen.classList.add('hidden');
+        currentLevel++;
+        startLevel();
+      } else {
+        resetGame();
+      }
+    });
+
+    document.getElementById('playAgainBtn').addEventListener('click', () => {
+      sounds.click.play();
+      resetGame();
+    });
+
+    // Initial animation
+    gsap.fromTo('.game-logo', 
+      { scale: 0, rotation: -180 }, 
+      { scale: 1, rotation: 0, duration: 0.8, ease: 'elastic.out' }
+    );
+    gsap.fromTo('.screen-title', 
+      { y: 50, opacity: 0 }, 
+      { y: 0, opacity: 1, duration: 0.5, delay: 0.3 }
+    );
+    gsap.fromTo('.btn', 
+      { y: 30, opacity: 0 }, 
+      { y: 0, opacity: 1, duration: 0.5, delay: 0.6 }
+    );
+
+    // Listen for messages from parent
+    window.addEventListener('message', (event) => {
+      if (event.data.type === 'start_game') {
+        startGame();
+      } else if (event.data.type === 'reset_game') {
+        resetGame();
+      }
+    });
+
+    // Send ready message to parent
+    sendMessage('scenario_ready', { hotspots: 5 });
+  </script>
+</body>
+</html>
